@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Nouvelle Écriture Comptable - Finance{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-sm border-0">
+                <div class="card-header text-white" style="background-color: #1B3A6B;">
+                    <h4 class="mb-0">
+                        <i class="fas fa-file-invoice-dollar me-2"></i> Nouvelle Écriture Comptable
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="ecritureForm">
+                        {% csrf_token %}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Date de l'écriture</label>
+                                {{ form.date_ecriture }}
+                                {% if form.date_ecriture.errors %}<div class="text-danger small">{{ form.date_ecriture.errors }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Projet (Optionnel)</label>
+                                {{ form.projet }}
+                                {% if form.projet.errors %}<div class="text-danger small">{{ form.projet.errors }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Libellé</label>
+                            {{ form.libelle }}
+                            {% if form.libelle.errors %}<div class="text-danger small">{{ form.libelle.errors }}</div>{% endif %}
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-danger">Compte Débit</label>
+                                {{ form.compte_debit }}
+                                {% if form.compte_debit.errors %}<div class="text-danger small">{{ form.compte_debit.errors }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold text-success">Compte Crédit</label>
+                                {{ form.compte_credit }}
+                                {% if form.compte_credit.errors %}<div class="text-danger small">{{ form.compte_credit.errors }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Montant</label>
+                                <div class="input-group">
+                                    {{ form.montant_dzd }}
+                                    <span class="input-group-text fw-bold" style="background-color: #f8f9fa;">DZD</span>
+                                </div>
+                                {% if form.montant_dzd.errors %}<div class="text-danger small">{{ form.montant_dzd.errors }}</div>{% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Pièce justificative (PDF/Image)</label>
+                                {{ form.piece_justificative }}
+                                {% if form.piece_justificative.errors %}<div class="text-danger small">{{ form.piece_justificative.errors }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Résumé interactif -->
+                        <div class="alert alert-info d-none" id="summaryBox">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Résumé :</strong> Vous allez débiter le compte <span id="summaryDebit" class="fw-bold"></span> 
+                            et créditer le compte <span id="summaryCredit" class="fw-bold"></span> 
+                            d'un montant de <span id="summaryMontant" class="fw-bold">0.00</span> DZD.
+                        </div>
+
+                        <div class="alert alert-warning d-none" id="alertBox">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Attention :</strong> Ce montant dépasse 500 000 DZD, une alerte sera envoyée au DG.
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'finance:ecriture_list' %}" class="btn btn-outline-secondary">Annuler</a>
+                            <button type="submit" class="btn text-white" style="background-color: #1B3A6B;">
+                                <i class="fas fa-save me-1"></i> Créer brouillon
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const debitSelect = document.getElementById("{{ form.compte_debit.id_for_label }}");
+    const creditSelect = document.getElementById("{{ form.compte_credit.id_for_label }}");
+    const montantInput = document.getElementById("{{ form.montant_dzd.id_for_label }}");
+    const summaryBox = document.getElementById("summaryBox");
+    const alertBox = document.getElementById("alertBox");
+    
+    function updateSummary() {
+        const debitText = debitSelect.options[debitSelect.selectedIndex]?.text || '';
+        const creditText = creditSelect.options[creditSelect.selectedIndex]?.text || '';
+        const montant = parseFloat(montantInput.value) || 0;
+
+        if (debitText && creditText && montant > 0) {
+            document.getElementById("summaryDebit").innerText = debitText;
+            document.getElementById("summaryCredit").innerText = creditText;
+            document.getElementById("summaryMontant").innerText = montant.toLocaleString('fr-FR', { minimumFractionDigits: 2 });
+            summaryBox.classList.remove("d-none");
+            
+            if (montant > 500000) {
+                alertBox.classList.remove("d-none");
+            } else {
+                alertBox.classList.add("d-none");
+            }
+        } else {
+            summaryBox.classList.add("d-none");
+            alertBox.classList.add("d-none");
+        }
+    }
+
+    debitSelect.addEventListener("change", updateSummary);
+    creditSelect.addEventListener("change", updateSummary);
+    montantInput.addEventListener("input", updateSummary);
+});
+</script>
+{% endblock %}

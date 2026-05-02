@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Tableau de Bord Sécurité - BTP Algeria{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="color: #1B3A6B;"><i class="fas fa-shield-alt me-2"></i>Tableau de Bord Sécurité</h2>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row mb-4">
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Connexions échouées (Aujourd'hui)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ failed_logins_today }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-times fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Accès refusés (403 - Aujourd'hui)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ access_denied_today }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-ban fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Transactions Finance > 500k (Mois)</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ high_value_tx_month }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Graphique Activité -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Activité Système (24h)</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-area" style="height: 300px;">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alertes Critiques -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow mb-4 h-100">
+                <div class="card-header py-3 bg-danger text-white">
+                    <h6 class="m-0 font-weight-bold"><i class="fas fa-exclamation-triangle me-2"></i>Dernières Alertes Critiques</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                        {% for alerte in recent_critical %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1 text-danger fw-bold">{{ alerte.action }}</h6>
+                                <small>{{ alerte.timestamp|date:"H:i" }}</small>
+                            </div>
+                            <p class="mb-1 small">Usager: {{ alerte.username_snapshot|default:"Anonyme" }} | IP: {{ alerte.ip_address }}</p>
+                            <small class="text-muted">{{ alerte.module }} - {{ alerte.object_repr }}</small>
+                        </div>
+                        {% empty %}
+                        <div class="list-group-item text-center text-muted py-4">Aucune alerte critique récente.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    var ctx = document.getElementById("activityChart");
+    if(ctx) {
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: {{ chart_labels|safe }},
+                datasets: [{
+                    label: "Actions",
+                    lineTension: 0.3,
+                    backgroundColor: "rgba(27, 58, 107, 0.1)",
+                    borderColor: "rgba(27, 58, 107, 1)",
+                    pointRadius: 3,
+                    pointBackgroundColor: "rgba(27, 58, 107, 1)",
+                    pointBorderColor: "rgba(27, 58, 107, 1)",
+                    pointHoverRadius: 5,
+                    pointHoverBackgroundColor: "rgba(27, 58, 107, 1)",
+                    pointHoverBorderColor: "rgba(27, 58, 107, 1)",
+                    pointHitRadius: 10,
+                    pointBorderWidth: 2,
+                    data: {{ chart_data|safe }},
+                }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: { beginAtZero: true, grid: { color: "rgb(234, 236, 244)" } }
+                },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

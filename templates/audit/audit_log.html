@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Journal d'Audit - Sécurité{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 style="color: #1B3A6B;"><i class="fas fa-list-alt me-2"></i>Journal d'Audit</h2>
+        <a href="{% url 'audit:export_audit' %}" class="btn btn-outline-success">
+            <i class="fas fa-file-excel me-1"></i> Exporter
+        </a>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Date</label>
+                    <input type="date" name="date" class="form-control" value="{{ request.GET.date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Action</label>
+                    <input type="text" name="action" class="form-control" placeholder="ex: LOGIN_FAIL" value="{{ request.GET.action }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold">Utilisateur (ID)</label>
+                    <input type="text" name="user" class="form-control" value="{{ request.GET.user }}">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn text-white w-100" style="background-color: #1B3A6B;">
+                        <i class="fas fa-filter me-1"></i> Filtrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date/Heure</th>
+                            <th>Utilisateur</th>
+                            <th>Action</th>
+                            <th>Module</th>
+                            <th>IP</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                        <tr class="
+                            {% if log.status == 'failed' or log.status == 'blocked' %}table-danger
+                            {% elif log.risk_level == 'critical' or log.risk_level == 'high' %}table-warning
+                            {% elif log.status == 'success' %}table-success
+                            {% endif %}">
+                            <td>{{ log.timestamp|date:"d/m/Y H:i:s" }}</td>
+                            <td><span class="fw-bold">{{ log.username_snapshot|default:"Anonyme" }}</span></td>
+                            <td><span class="badge bg-secondary">{{ log.action }}</span></td>
+                            <td>{{ log.module }}</td>
+                            <td>{{ log.ip_address }}</td>
+                            <td>
+                                {% if log.status == 'success' %}
+                                    <i class="fas fa-check-circle text-success" title="Succès"></i>
+                                {% else %}
+                                    <i class="fas fa-times-circle text-danger" title="Échec"></i>
+                                {% endif %}
+                                <small class="text-muted ms-1">{{ log.get_status_display }}</small>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Aucun journal trouvé.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Précédent</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+                    {% if page_obj.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Suivant</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load l10n %}
+
+{% block title %}Dashboard DG - BTP Algeria{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Tableau de Bord Direction Générale</h1>
+    <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm"><i class="fas fa-download fa-sm text-white-50"></i> Générer Rapport Global</a>
+</div>
+
+<div class="row">
+    <!-- KPI Cards -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        {% include 'components/kpi_card.html' with label="CA Mensuel (Payé)" value=ca_mensuel|floatformat:2|add:" DZD" icon="fas fa-money-bill-wave" color="primary" %}
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        {% include 'components/kpi_card.html' with label="Trésorerie Totale" value=tresorerie|floatformat:2|add:" DZD" icon="fas fa-university" color="success" %}
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        {% include 'components/kpi_card.html' with label="Projets en cours" value=projets_actifs icon="fas fa-hard-hat" color="info" %}
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        {% include 'components/kpi_card.html' with label="Alertes Critiques" value=notifications_count icon="fas fa-exclamation-triangle" color="danger" %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- Charts -->
+    <div class="col-xl-8 col-lg-7">
+        <div class="card shadow mb-4 border-0">
+            <div class="card-header py-3 bg-white d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary">Évolution du CA (12 derniers mois)</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-area" style="height: 300px;">
+                    <canvas id="caChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie Chart -->
+    <div class="col-xl-4 col-lg-5">
+        <div class="card shadow mb-4 border-0">
+            <div class="card-header py-3 bg-white">
+                <h6 class="m-0 font-weight-bold text-primary">Répartition des Charges</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-pie pt-4 pb-2" style="height: 250px;">
+                    <canvas id="chargesPie"></canvas>
+                </div>
+                <div class="mt-4 text-center small">
+                    <span class="mr-2"><i class="fas fa-circle text-primary"></i> MO</span>
+                    <span class="mr-2"><i class="fas fa-circle text-success"></i> Matériaux</span>
+                    <span class="mr-2"><i class="fas fa-circle text-info"></i> Engins</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // Example CA Chart
+    const caCtx = document.getElementById('caChart').getContext('2d');
+    new Chart(caCtx, {
+        type: 'line',
+        data: {
+            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+            datasets: [{
+                label: "CA Réalisé (DZD)",
+                data: [4500000, 5200000, 4800000, 6100000, 5900000, 7200000, 8100000, 7800000, 8500000, 9200000, 8900000, 10500000],
+                borderColor: '#1B3A6B',
+                backgroundColor: 'rgba(27, 58, 107, 0.05)',
+                fill: true,
+                tension: 0.3
+            }]
+        }
+    });
+
+    // Example Charges Pie
+    const pieCtx = document.getElementById('chargesPie').getContext('2d');
+    new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ["Main d'œuvre", "Matériaux", "Engins", "Sous-traitance"],
+            datasets: [{
+                data: [35, 40, 15, 10],
+                backgroundColor: ['#1B3A6B', '#1cc88a', '#36b9cc', '#f6c23e'],
+                hoverBackgroundColor: ['#122849', '#17a673', '#2c9faf', '#dda20a'],
+                hoverBorderColor: "rgba(234, 236, 244, 1)",
+            }],
+        },
+        options: {
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}
